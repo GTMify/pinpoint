@@ -1,0 +1,8 @@
+---
+layout: ''
+---
+{% liquid
+  assign items = 'a,b' | split: ','
+  render 'features/list', items: items
+%}
+{% theme_render_rc 'components/card', title: 'Fast' %}

@@ -1,0 +1,394 @@
+@import 'tailwindcss';
+
+/*
+ * Pinpoint design tokens. Everything is in px (never rem) so a host page's
+ * html { font-size } can't scale the UI. Exactly two font weights: 400 and 500.
+ */
+@theme {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+}
+
+:root,
+:host {
+  --pp-linear: #5e6ad2;
+  --pp-claude: #d97757;
+  --pp-radius-panel: 16px;
+  --pp-radius-control: 10px;
+  --pp-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  --pp-blur: blur(24px) saturate(180%);
+  --pp-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Theme tokens. The glass tint follows the spec; a second tint layer underneath
+   (pp-underlay) guarantees WCAG AA text contrast over any page background. */
+.pp-theme-light {
+  --pp-glass: rgba(255, 255, 255, 0.55);
+  --pp-underlay: rgba(255, 255, 255, 0.25);
+  --pp-opaque: #f6f6f8;
+  --pp-border: rgba(255, 255, 255, 0.35);
+  --pp-border-strong: rgba(0, 0, 0, 0.14);
+  --pp-highlight: rgba(255, 255, 255, 0.7);
+  --pp-text: #0a0a0c;
+  --pp-text-muted: #34343a;
+  --pp-control: rgba(255, 255, 255, 0.72);
+  --pp-control-hover: rgba(255, 255, 255, 0.9);
+  --pp-chip: rgba(0, 0, 0, 0.06);
+  --pp-danger: #a1121f;
+  --pp-success: #0f6b3a;
+  --pp-ring-contrast: #ffffff;
+  --pp-thumb: #ffffff;
+  --pp-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  color-scheme: light;
+}
+
+.pp-theme-dark {
+  --pp-glass: rgba(20, 22, 28, 0.55);
+  --pp-underlay: rgba(20, 22, 28, 0.35);
+  --pp-opaque: #17191f;
+  --pp-border: rgba(255, 255, 255, 0.08);
+  --pp-border-strong: rgba(255, 255, 255, 0.16);
+  --pp-highlight: rgba(255, 255, 255, 0.1);
+  --pp-text: #f7f7f8;
+  --pp-text-muted: #d4d4d8;
+  --pp-control: rgba(10, 11, 14, 0.55);
+  --pp-control-hover: rgba(10, 11, 14, 0.75);
+  --pp-chip: rgba(255, 255, 255, 0.08);
+  --pp-danger: #ff8a8a;
+  --pp-success: #6ee7a8;
+  --pp-ring-contrast: #000000;
+  --pp-thumb: rgba(255, 255, 255, 0.14);
+  --pp-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+.pp-accent-linear {
+  --pp-accent: var(--pp-linear);
+  --pp-on-accent: #ffffff;
+}
+.pp-accent-claude {
+  --pp-accent: var(--pp-claude);
+  /* white on #D97757 is 3.1:1; near-black is 5.7:1 */
+  --pp-on-accent: #141414;
+}
+
+.pp-root {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--pp-text);
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+  letter-spacing: normal;
+  direction: ltr;
+}
+
+.pp-glass {
+  background-color: var(--pp-glass);
+  background-image: linear-gradient(var(--pp-underlay), var(--pp-underlay));
+  -webkit-backdrop-filter: var(--pp-blur);
+  backdrop-filter: var(--pp-blur);
+  border: 1px solid var(--pp-border);
+  box-shadow:
+    var(--pp-shadow),
+    inset 0 1px 0 var(--pp-highlight);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pp-glass {
+    background-color: var(--pp-opaque);
+    background-image: none;
+  }
+}
+
+.pp-panel {
+  border-radius: var(--pp-radius-panel);
+}
+
+.pp-control {
+  background-color: var(--pp-control);
+  border: 1px solid var(--pp-border-strong);
+  border-radius: var(--pp-radius-control);
+  color: var(--pp-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.pp-control:hover {
+  background-color: var(--pp-control-hover);
+}
+.pp-select {
+  appearance: none;
+  cursor: pointer;
+}
+.pp-select:disabled {
+  cursor: default;
+}
+.pp-control::placeholder {
+  color: var(--pp-text-muted);
+  opacity: 0.85;
+}
+
+.pp-focusable:focus-visible,
+.pp-control:focus-visible,
+.pp-control:focus {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--pp-ring-contrast);
+}
+.pp-focusable:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.pp-muted {
+  color: var(--pp-text-muted);
+}
+.pp-medium {
+  font-weight: 500;
+}
+.pp-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.pp-button {
+  border-radius: var(--pp-radius-control);
+  font: inherit;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    filter 120ms ease,
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+.pp-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.pp-button-primary {
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+}
+.pp-button-primary:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+.pp-button-primary:not(:disabled):active {
+  transform: scale(0.98);
+}
+.pp-button-ghost {
+  background: transparent;
+  color: var(--pp-text);
+}
+.pp-button-ghost:hover {
+  background: var(--pp-chip);
+}
+
+/* Official brand marks (brand/SOURCES.md): size and placement only, never recoloured. */
+.pp-brand-mark {
+  display: inline-flex;
+  flex: none;
+}
+.pp-brand-mark > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pp-theme-light .pp-brand-on-dark,
+.pp-theme-dark .pp-brand-on-light {
+  display: none;
+}
+
+/* Segmented toggle: a neutral raised thumb, so each target's logo sits in its own
+   official colours; the target colour lives on the send button, ring and outline. */
+.pp-segmented {
+  background: var(--pp-chip);
+  border-radius: var(--pp-radius-control);
+  padding: 2px;
+  position: relative;
+}
+.pp-segment {
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pp-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  transition: color 160ms ease;
+}
+.pp-segment[aria-checked='false'] {
+  color: var(--pp-text-muted);
+}
+.pp-segment-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 8px;
+  background: var(--pp-thumb);
+  box-shadow:
+    var(--pp-thumb-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--pp-accent) 45%, transparent);
+  transition:
+    transform 260ms var(--pp-ease-spring),
+    box-shadow 200ms ease;
+}
+
+.pp-chip {
+  background: var(--pp-chip);
+  border-radius: var(--pp-radius-control);
+  border: 1px solid transparent;
+  color: var(--pp-text);
+  font: inherit;
+  cursor: pointer;
+}
+.pp-chip:hover {
+  border-color: var(--pp-border-strong);
+}
+
+.pp-thumb {
+  border-radius: 6px;
+  border: 1px solid var(--pp-border-strong);
+  object-fit: cover;
+  background: var(--pp-chip);
+}
+
+.pp-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.pp-kbd {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  border: 1px solid var(--pp-border-strong);
+  border-radius: 5px;
+  padding: 0 4px;
+}
+
+.pp-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.pp-scroll {
+  scrollbar-width: thin;
+}
+
+/* Selection cut-out: a transparent hole with a huge spread shadow as the dim. */
+.pp-cutout {
+  position: fixed;
+  border-radius: 6px;
+  box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.32);
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+.pp-pick-box {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 4px;
+  outline: 2px solid var(--pp-accent);
+  background: color-mix(in srgb, var(--pp-accent) 12%, transparent);
+  transition:
+    top 60ms linear,
+    left 60ms linear,
+    width 60ms linear,
+    height 60ms linear;
+}
+
+/* Motion: springy by default, opacity-only with reduced motion. */
+@keyframes pp-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pp-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pp-enter {
+  animation: pp-pop-in 280ms var(--pp-ease-spring) both;
+}
+.pp-toast-enter {
+  animation: pp-toast-in 320ms var(--pp-ease-spring) both;
+}
+.pp-fade {
+  animation: pp-fade-in 160ms ease both;
+}
+.pp-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: pp-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-enter,
+  .pp-toast-enter {
+    animation: pp-fade-in 160ms ease both;
+  }
+  .pp-segment-thumb,
+  .pp-pick-box,
+  .pp-button {
+    transition: opacity 120ms ease;
+  }
+  .pp-spinner {
+    animation-duration: 2s;
+  }
+}

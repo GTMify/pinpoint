@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.wxt/
+coverage/
+test-results/
+playwright-report/
+.pinpoint/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.output-e2e/
+dist-release/
+release/internal.json

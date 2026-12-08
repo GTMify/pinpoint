@@ -1,0 +1,40 @@
+{
+  "name": "@pinpoint/extension",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "icons": "node scripts/render-icons.mjs",
+    "zip": "wxt zip",
+    "zip:store": "WXT_PINPOINT_STORE=1 wxt zip",
+    "store:screenshots": "WXT_PINPOINT_E2E=1 wxt build && PINPOINT_STORE_SHOTS=1 playwright test e2e/store-screenshots.spec.ts",
+    "postinstall": "wxt prepare",
+    "typecheck": "wxt prepare && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "WXT_PINPOINT_E2E=1 wxt build && playwright test"
+  },
+  "dependencies": {
+    "@medv/finder": "^4.0.2",
+    "@pinpoint/shared": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
+    "wxt": "^0.21.5"
+  }
+}

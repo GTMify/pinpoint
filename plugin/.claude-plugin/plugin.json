@@ -1,0 +1,19 @@
+{
+  "name": "pinpoint",
+  "description": "Pinpoint channel: receives elements you right-click on GTMify (with a screenshot, selector and the likely Liquid file) in your Claude Code session, and reports Claude's reply back to the browser.",
+  "author": {
+    "name": "GTMify"
+  },
+  "mcpServers": {
+    "pinpoint": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/pinpoint-channel.mjs"]
+    }
+  },
+  "channels": [
+    {
+      "server": "pinpoint",
+      "displayName": "Pinpoint"
+    }
+  ]
+}

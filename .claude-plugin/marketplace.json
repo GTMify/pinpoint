@@ -1,0 +1,12 @@
+{
+  "name": "gtmify",
+  "owner": { "name": "GTMify" },
+  "description": "GTMify's internal Claude Code plugins.",
+  "plugins": [
+    {
+      "name": "pinpoint",
+      "source": "./plugin",
+      "description": "Right-click any element on GTMify → send it to your running Claude Code session (or Linear)."
+    }
+  ]
+}

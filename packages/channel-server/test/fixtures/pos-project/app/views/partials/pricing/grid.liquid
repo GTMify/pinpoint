@@ -1,0 +1,5 @@
+<div class="pricing-grid__inner">
+  {% for plan in plans %}
+    {% render 'pricing/card', plan: plan %}
+  {% endfor %}
+</div>

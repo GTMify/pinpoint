@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pinpoint": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/pinpoint/packages/channel-server/dist/pinpoint-channel.mjs"],
+      "env": {
+        "PINPOINT_PORT": "4877"
+      }
+    }
+  }
+}

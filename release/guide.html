@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinpoint setup guide</title>
+    <style>
+      :root {
+        --navy: #0d1331;
+        --coral: #e34657;
+        --ink: #1c1f2e;
+        --muted: #5b6072;
+        --line: #e4e6ee;
+        --soft: #f5f6fa;
+        --code: #f0f1f6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--soft);
+        color: var(--ink);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 24px 80px;
+      }
+      header {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        margin-bottom: 28px;
+      }
+      header img {
+        width: 64px;
+        height: 64px;
+        flex: none;
+      }
+      h1 {
+        margin: 0;
+        font-size: 30px;
+        line-height: 1.2;
+        color: var(--navy);
+      }
+      .lede {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px 28px;
+        margin: 18px 0;
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 12px;
+        font-size: 21px;
+        color: var(--navy);
+      }
+      .num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--coral);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      h3 {
+        margin: 18px 0 6px;
+        font-size: 16px;
+        color: var(--navy);
+      }
+      p,
+      li {
+        margin: 6px 0;
+      }
+      ol,
+      ul {
+        padding-left: 22px;
+        margin: 8px 0;
+      }
+      kbd,
+      code {
+        font:
+          0.88em/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--code);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      kbd {
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+      }
+      .cmd {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .cmd pre {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        padding: 11px 14px;
+        border-radius: 9px;
+        background: var(--navy);
+        color: #fff;
+        overflow-x: auto;
+        font:
+          14px/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .cmd button {
+        flex: none;
+        min-width: 72px;
+        align-self: flex-start;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--navy);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cmd button:hover {
+        border-color: var(--navy);
+      }
+      .cmd button:focus-visible {
+        outline: 2px solid var(--coral);
+        outline-offset: 2px;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .option {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        min-width: 0;
+      }
+      .option h3 {
+        margin-top: 0;
+      }
+      .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: #fde8eb;
+        color: #a3192a;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-align: 2px;
+      }
+      .note {
+        border-left: 3px solid var(--coral);
+        background: var(--soft);
+        padding: 10px 14px;
+        border-radius: 0 8px 8px 0;
+        margin: 12px 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      a {
+        color: #b3243a;
+      }
+      footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+      }
+      @media print {
+        body {
+          background: #fff;
+        }
+        .cmd button {
+          display: none;
+        }
+        .card {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="{{ICON}}" alt="" />
+        <div>
+          <h1>Pinpoint setup guide</h1>
+          <p class="lede">
+            Right-click anything on a GTMify site and send it to Claude Code or Linear. Setup takes
+            about 5 minutes, once per computer.
+          </p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Before you start</h2>
+        <p>You need these on your Mac. To check one, paste its command into <b>Terminal</b>.</p>
+        <ul>
+          <li><b>Google Chrome</b></li>
+          <li>
+            <b>Claude Code</b>, version 2.1.275 or later, signed in. To check:
+            <div class="cmd"><pre>claude --version</pre></div>
+          </li>
+          <li>
+            <b>Node.js</b>, version 20 or later. To check:
+            <div class="cmd"><pre>node -v</pre></div>
+          </li>
+          <li><b>Your GTMify folder</b>: the checkout of the GTMify repo you already work in.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">1</span>Add the extension to Chrome</h2>
+        <ol>
+          <li>
+            Move the <code>pinpoint-extension</code> folder from this download somewhere it can
+            stay, such as your Documents folder. Chrome loads it from there every time, so don't
+            leave it in Downloads.
+          </li>
+          <li>
+            In Chrome, go to <code>chrome://extensions</code>:
+            <div class="cmd"><pre>chrome://extensions</pre></div>
+          </li>
+          <li>Turn on <b>Developer mode</b> (top right).</li>
+          <li>Click <b>Load unpacked</b> and choose the <code>pinpoint-extension</code> folder.</li>
+          <li>Click the puzzle-piece icon in Chrome's toolbar and pin <b>Pinpoint</b>.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">2</span>Add Pinpoint to Claude Code</h2>
+        <ol>
+          <li>Open Terminal, type <code>claude</code> and press <kbd>Return</kbd>.</li>
+          <li>
+            Paste this, press <kbd>Return</kbd>, and confirm if it asks:
+            <div class="cmd"><pre>/plugin install pinpoint --marketplace GTMify/pinpoint</pre></div>
+          </li>
+          <li>Type <code>/exit</code> to close Claude Code.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">3</span>Start Claude Code with Pinpoint</h2>
+        <p>
+          Pinpoint only works in a Claude Code session started in your GTMify folder, with Pinpoint
+          switched on. Pick whichever option suits you.
+        </p>
+        <p>
+          <b>First, go to your GTMify folder in Terminal.</b> Type <code>cd</code> and a space, drag
+          your GTMify folder onto the Terminal window, then press <kbd>Return</kbd>.
+        </p>
+
+        <div class="options">
+          <div class="option">
+            <h3>Option A: type the full command</h3>
+            <p>Run this each time you start Claude Code:</p>
+            <div class="cmd">
+              <pre>claude --dangerously-load-development-channels plugin:pinpoint@gtmify</pre>
+            </div>
+          </div>
+          <div class="option">
+            <h3>Option B: add a shortcut <span class="tag">easiest</span></h3>
+            <p>
+              Paste this once. It adds a <code>claude-pinpoint</code> shortcut to your Terminal:
+            </p>
+            <div class="cmd">
+              <pre>grep -q "alias claude-pinpoint=" ~/.zshrc 2&gt;/dev/null || echo "alias claude-pinpoint='claude --dangerously-load-development-channels plugin:pinpoint@gtmify'" &gt;&gt; ~/.zshrc; source ~/.zshrc</pre>
+            </div>
+            <p>From then on, start Claude Code with:</p>
+            <div class="cmd"><pre>claude-pinpoint</pre></div>
+          </div>
+        </div>
+
+        <div class="note">
+          The first time, Claude Code asks whether to load the Pinpoint channel. Choose
+          <b>yes</b>. Starting Claude Code the plain way (<code>claude</code>) still works, but
+          Pinpoint requests won't reach that session.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">4</span>Connect the extension (once)</h2>
+        <ol>
+          <li>
+            In the Claude Code session from step 3, paste this and copy the token it shows:
+            <div class="cmd"><pre>/pinpoint:setup</pre></div>
+          </li>
+          <li>Click the Pinpoint icon in Chrome, then <b>Options</b>.</li>
+          <li>
+            Under <b>Claude Code channels</b>, paste the token into <b>Shared secret</b>. Click
+            <b>Save routes</b>, then <b>Test connection</b>. It turns green and shows your GTMify
+            folder's name.
+          </li>
+        </ol>
+        <h3>Optional: Linear</h3>
+        <p>
+          To send issues to Linear: in Linear, go to <b>Settings → Security &amp; access</b> and
+          create a personal API key. Then paste it under <b>Linear</b> in Pinpoint's Options and
+          click <b>Save</b>.
+        </p>
+      </section>
+
+      {{DEV_ENVIRONMENTS}}
+
+      <section class="card">
+        <h2>Using Pinpoint</h2>
+        <ol>
+          <li>
+            On a GTMify site, right-click an element and choose <b>Send to Claude</b> (or
+            <b>Send to Linear</b>).
+          </li>
+          <li>
+            Describe the change. To pick a different element, click <b>Change</b>; <kbd>↑</kbd>
+            selects the parent.
+          </li>
+          <li>Press <kbd>⌘</kbd> <kbd>Return</kbd> to send.</li>
+        </ol>
+        <p>
+          Claude edits your local GTMify folder, and its reply appears on the page and in the
+          Pinpoint toolbar popup. <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> picks an element with
+          the keyboard.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Updating</h2>
+        <ul>
+          <li>
+            <b>Claude Code:</b> in Claude Code, run:
+            <div class="cmd"><pre>/plugin marketplace update gtmify</pre></div>
+          </li>
+          <li>
+            <b>Chrome extension:</b> replace the contents of your <code>pinpoint-extension</code>
+            folder with the new download. Then click the reload arrow on Pinpoint in
+            <code>chrome://extensions</code>. Your settings are kept.
+          </li>
+        </ul>
+        <p class="muted">
+          When Pinpoint is published on the Chrome Web Store, remove this copy in
+          <code>chrome://extensions</code> and install it from the store instead.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>If something's wrong</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 42%">You see</th>
+              <th>What to do</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>"No Pinpoint channel server on port 4877"</td>
+              <td>Start Claude Code from your GTMify folder, with Option A or B in step 3.</td>
+            </tr>
+            <tr>
+              <td>"rejected the shared secret"</td>
+              <td>Run <code>/pinpoint:setup</code> again and paste the token into Options.</td>
+            </tr>
+            <tr>
+              <td>The request is sent but Claude doesn't react</td>
+              <td>
+                That session was started with plain <code>claude</code>. Restart it as in step 3.
+              </td>
+            </tr>
+            <tr>
+              <td><code>claude-pinpoint: command not found</code></td>
+              <td>Open a new Terminal window, or paste the Option B line again.</td>
+            </tr>
+            <tr>
+              <td>Pinpoint isn't in the right-click menu</td>
+              <td>
+                The site isn't enabled yet: click the Pinpoint icon there and choose
+                <b>Enable on this site</b>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer>Pinpoint {{VERSION}}</footer>
+    </main>
+
+    <script>
+      for (const pre of document.querySelectorAll('.cmd pre')) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Copy';
+        button.setAttribute('aria-label', 'Copy: ' + pre.textContent);
+        button.addEventListener('click', async () => {
+          const text = pre.textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const area = document.createElement('textarea');
+            area.value = text;
+            document.body.append(area);
+            area.select();
+            document.execCommand('copy');
+            area.remove();
+          }
+          button.textContent = 'Copied';
+          setTimeout(() => (button.textContent = 'Copy'), 1500);
+        });
+        pre.parentElement.append(button);
+      }
+    </script>
+  </body>
+</html>

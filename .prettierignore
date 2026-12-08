@@ -1,0 +1,13 @@
+node_modules
+dist
+.output
+.output-e2e
+dist-release
+release/internal.json
+# keeps <pre> commands on one line
+release/guide.html
+.wxt
+coverage
+pnpm-lock.yaml
+packages/channel-server/test/fixtures
+plugin/server

@@ -1,0 +1,13 @@
+<article class="pricing-card" data-plan="{{ plan.slug }}">
+  <h2 class="pricing-card__name">{{ plan.name }}</h2>
+  <p class="pricing-card__price">{{ plan.price }}</p>
+  <ul class="pricing-card__features">
+    {% for feature in plan.features %}
+      <li>{{ feature }}</li>
+    {% endfor %}
+  </ul>
+  <a class="pricing-card__cta btn btn--primary" data-track="pricing-cta" href="/sign-up">
+    Start free trial
+  </a>
+  {% include 'pricing/grid' %}
+</article>

@@ -36,16 +36,8 @@ export const DEV_MANIFEST_KEY =
 export const DEV_EXTENSION_ID = 'hgdjannedignncfhkkamldeaenolnnlf';
 
 /**
- * Sites Pinpoint runs on out of the box (granted at install): GTMify production,
- * gtmify.io and every subdomain (e.g. app.gtmify.io). Override at build time with
- * WXT_PINPOINT_ORIGINS.
+ * Sites Pinpoint runs on out of the box (granted at install): none. Users switch it on
+ * per site from the toolbar popup, or for every site in the options. A private build
+ * can preset some with WXT_PINPOINT_ORIGINS.
  */
-export const DEFAULT_ENABLED_ORIGINS = ['https://gtmify.io/*', 'https://*.gtmify.io/*'] as const;
-
-/**
- * Hosts containing one of these get a one-click "Enable on this site" in the toolbar
- * popup (GTMify dev and staging instances on other domains). Chrome match patterns can't
- * express "contains", and a wildcard over a shared hosting domain would cover other
- * customers' sites too, so each host is granted individually.
- */
-export const SUGGESTED_HOST_KEYWORDS = ['gtmify'] as const;
+export const DEFAULT_ENABLED_ORIGINS: readonly string[] = [];

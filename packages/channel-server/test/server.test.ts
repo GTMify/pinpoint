@@ -11,8 +11,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp, type App } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { isPlatformOsProject } from '../src/project.js';
-import { formatChannelEvent, neutralizeTags } from '../src/event.js';
+import {
+  hasPinpointChannel,
+  isPlatformOsProject,
+  startedWithPinpointChannel,
+  type ProcInfo,
+} from '../src/project.js';
+import { channelInstructions, formatChannelEvent, neutralizeTags } from '../src/event.js';
 import { listen } from '../src/http.js';
 import { SessionRegistry } from '../src/sessions.js';
 import { loadOrCreateToken, tokensEqual } from '../src/token.js';
@@ -32,7 +37,7 @@ describe('protocol', () => {
 });
 
 describe('isPlatformOsProject', () => {
-  it('takes the port only in platformOS checkouts', async () => {
+  it('detects platformOS checkouts (for the Liquid file lookup)', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'pinpoint-detect-'));
     try {
       expect(isPlatformOsProject(dir)).toBe(false);
@@ -57,9 +62,11 @@ describe('config', () => {
   });
 
   it('takes the project from CLAUDE_PROJECT_DIR (plugin servers), PINPOINT_PROJECT_DIR wins', () => {
-    expect(loadConfig({ CLAUDE_PROJECT_DIR: '/work/GTMify' }, '/').projectDir).toBe('/work/GTMify');
+    expect(loadConfig({ CLAUDE_PROJECT_DIR: '/work/my-site' }, '/').projectDir).toBe(
+      '/work/my-site',
+    );
     expect(
-      loadConfig({ CLAUDE_PROJECT_DIR: '/work/GTMify', PINPOINT_PROJECT_DIR: '/x/y' }, '/')
+      loadConfig({ CLAUDE_PROJECT_DIR: '/work/my-site', PINPOINT_PROJECT_DIR: '/x/y' }, '/')
         .projectDir,
     ).toBe('/x/y');
     expect(
@@ -114,6 +121,51 @@ describe('session registry', () => {
   });
 });
 
+describe('which session listens', () => {
+  const ON = 'claude --dangerously-load-development-channels plugin:pinpoint@gtmify';
+
+  it('recognises the channel flag in its accepted spellings', () => {
+    expect(hasPinpointChannel(ON)).toBe(true);
+    expect(hasPinpointChannel('/usr/local/bin/claude --resume x ' + ON.slice(7))).toBe(true);
+    expect(hasPinpointChannel('claude --channels plugin:pinpoint@acme')).toBe(true);
+    expect(
+      hasPinpointChannel('claude --dangerously-load-development-channels server:pinpoint'),
+    ).toBe(true);
+    expect(
+      hasPinpointChannel('claude --dangerously-load-development-channels=plugin:pinpoint@gtmify'),
+    ).toBe(true);
+    expect(hasPinpointChannel('claude')).toBe(false);
+    expect(hasPinpointChannel('claude --resume abc')).toBe(false);
+    expect(hasPinpointChannel('claude --channels plugin:other@gtmify')).toBe(false);
+    expect(hasPinpointChannel('claude --channels server:pinpointer')).toBe(false);
+    expect(hasPinpointChannel('vim plugin:pinpoint@gtmify')).toBe(false);
+  });
+
+  const table =
+    (procs: Record<number, ProcInfo>) =>
+    (pid: number): ProcInfo | null =>
+      procs[pid] ?? null;
+
+  it('walks up from the server to the Claude Code process', () => {
+    // claude → sh -c node … (the server's parent)
+    const procs = { 20: { ppid: 10, args: 'sh -c node server.mjs' }, 10: { ppid: 1, args: ON } };
+    expect(startedWithPinpointChannel(20, table(procs))).toBe(true);
+    expect(startedWithPinpointChannel(10, table(procs))).toBe(true);
+    expect(
+      startedWithPinpointChannel(20, table({ ...procs, 10: { ppid: 1, args: 'claude' } })),
+    ).toBe(false);
+  });
+
+  it('cannot tell when the process table is unreadable (the caller then listens)', () => {
+    expect(startedWithPinpointChannel(20, () => null)).toBeNull();
+  });
+
+  it('reads the real process table', () => {
+    // Vitest isn't Claude Code with the channel on.
+    expect(startedWithPinpointChannel()).not.toBe(true);
+  });
+});
+
 describe('channel event', () => {
   it('frames page content as data and neutralises tag break-outs', () => {
     const req = makeRequest();
@@ -140,6 +192,24 @@ describe('channel event', () => {
     expect(ev.content.match(/<\/captured_html>/g)).toHaveLength(1);
     expect(ev.content).not.toMatch(/<\/?channel/i);
     expect(ev.content).toContain('Element text: "Hello \\"world\\" &lt;/channel>"');
+  });
+
+  it('outside platformOS, points Claude at the selector instead of Liquid files', () => {
+    const req = makeRequest();
+    const { screenshot: _s, ...element } = req.element;
+    const ev = formatChannelEvent(
+      {
+        request: { ...req, element },
+        status: { id: req.id, state: 'queued', updatedAt: req.createdAt },
+        screenshotPath: null,
+      },
+      null,
+      false,
+    );
+    expect(ev.content).toContain('Likely source: find the element in this project');
+    expect(ev.content).not.toContain('resolve_platformos_page');
+    expect(channelInstructions(false)).not.toMatch(/platformOS|Liquid/);
+    expect(channelInstructions(true)).toContain('resolve_platformos_page');
   });
 
   it('neutralizeTags is case-insensitive', () => {

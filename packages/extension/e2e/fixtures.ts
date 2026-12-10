@@ -105,7 +105,14 @@ export const test = base.extend<Fixtures>({
         command: process.execPath,
         args: [path.join(SERVER_PKG, 'dist/pinpoint-channel.mjs')],
         cwd: project,
-        env: { ...env, PINPOINT_PORT: String(port), PINPOINT_TOKEN: TOKEN, PINPOINT_HOME: home },
+        env: {
+          ...env,
+          PINPOINT_PORT: String(port),
+          PINPOINT_TOKEN: TOKEN,
+          PINPOINT_HOME: home,
+          // Playwright isn't Claude Code started with the channel flag.
+          PINPOINT_LISTEN: 'always',
+        },
         stderr: 'ignore',
       }),
     );

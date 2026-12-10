@@ -64,7 +64,7 @@ export class ChannelClient {
         );
       throw new ChannelError(
         'unreachable',
-        `No Pinpoint channel server on port ${this.endpoint.port}. Start Claude Code in your GTMify checkout with --dangerously-load-development-channels plugin:pinpoint@gtmify.`,
+        `No Pinpoint channel server on port ${this.endpoint.port}. Start Claude Code in your project folder with --dangerously-load-development-channels plugin:pinpoint@gtmify.`,
       );
     } finally {
       clearTimeout(timer);

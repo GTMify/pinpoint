@@ -2,7 +2,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { ResolveResult } from '@pinpoint/shared';
 import { z } from 'zod';
-import { CHANNEL_INSTRUCTIONS, formatCandidates, type ChannelEvent } from './event.js';
+import { channelInstructions, formatCandidates, type ChannelEvent } from './event.js';
 import type { RequestStore } from './store.js';
 
 export const SERVER_NAME = 'pinpoint';
@@ -43,6 +43,8 @@ function inputSchema(schema: z.ZodType): { type: 'object'; [k: string]: unknown 
 export type McpDeps = {
   store: RequestStore;
   resolve: (url: string, requestId?: string) => Promise<ResolveResult>;
+  /** Is the project a platformOS one? Otherwise there's no source lookup to offer. */
+  platformOs: boolean;
 };
 
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
@@ -63,7 +65,7 @@ export function createMcpServer(deps: McpDeps): Server {
         experimental: { 'claude/channel': {} },
         tools: {},
       },
-      instructions: CHANNEL_INSTRUCTIONS,
+      instructions: channelInstructions(deps.platformOs),
     },
   );
 
@@ -78,7 +80,7 @@ export function createMcpServer(deps: McpDeps): Server {
       {
         name: 'resolve_platformos_page',
         description:
-          'Resolve a page URL on the platformOS site to its page file, layout and rendered partials, ranked by how well they match the captured element.',
+          'platformOS projects only: resolve a page URL to its page file, layout and rendered partials, ranked by how well they match the captured element.',
         inputSchema: inputSchema(ResolveArgs),
       },
       {
@@ -106,6 +108,10 @@ export function createMcpServer(deps: McpDeps): Server {
       case 'resolve_platformos_page': {
         const parsed = ResolveArgs.safeParse(args);
         if (!parsed.success) return error(`Invalid arguments: ${parsed.error.message}`);
+        if (!deps.platformOs)
+          return error(
+            'This project is not a platformOS project (no app/views or marketplace_builder/views), so there is nothing to resolve. Search the codebase for the element instead.',
+          );
         const result = await deps.resolve(parsed.data.url, parsed.data.request_id);
         return text(`${formatCandidates(result)}\n\n${JSON.stringify(result, null, 2)}`);
       }

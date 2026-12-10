@@ -1,6 +1,6 @@
 {
   "name": "pinpoint",
-  "description": "Pinpoint channel: receives elements you right-click on GTMify (with a screenshot, selector and the likely Liquid file) in your Claude Code session, and reports Claude's reply back to the browser.",
+  "description": "Pinpoint channel: receives elements you right-click in Chrome (with a screenshot, selector and, on platformOS, the likely Liquid file) in your Claude Code session, and reports Claude's reply back to the browser.",
   "author": {
     "name": "GTMify"
   },

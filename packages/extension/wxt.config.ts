@@ -18,7 +18,7 @@ const store = process.env.WXT_PINPOINT_STORE === '1';
 
 /**
  * Origins the extension runs on out of the box (the rest are optional, granted from the
- * toolbar popup or options). GTMify by default; WXT_PINPOINT_ORIGINS overrides.
+ * toolbar popup or options). None by default; WXT_PINPOINT_ORIGINS presets some.
  */
 const defaultOrigins = (
   process.env.WXT_PINPOINT_ORIGINS ??
@@ -43,7 +43,11 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss()],
     // The install-time origins, so settings default to exactly what the manifest grants.
-    define: { __PINPOINT_DEFAULT_ORIGINS__: JSON.stringify(defaultOrigins) },
+    define: {
+      __PINPOINT_DEFAULT_ORIGINS__: JSON.stringify(defaultOrigins),
+      // Open the setup guide on first install (not in e2e runs, where it'd be a stray tab).
+      __PINPOINT_GUIDE_ON_INSTALL__: JSON.stringify(!e2e),
+    },
   }),
   manifest: {
     name: 'Pinpoint',

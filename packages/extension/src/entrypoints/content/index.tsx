@@ -14,8 +14,8 @@ const LOADED = Symbol.for('pinpoint.content.loaded');
 
 export default defineContentScript({
   // Registered at runtime for the enabled origins only (see background/registration.ts).
-  // WXT copies `matches` into host_permissions, so it must be one of the default origins.
-  matches: ['https://gtmify.io/*'],
+  // WXT copies `matches` into host_permissions, so it names a host we already hold.
+  matches: ['http://127.0.0.1/*'],
   registration: 'runtime',
   // CSS is inlined into the shadow root (no web-accessible resources needed).
   cssInjectionMode: 'manual',

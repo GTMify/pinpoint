@@ -45,6 +45,8 @@ describe('bundled server over stdio', () => {
         PINPOINT_PORT: String(port),
         PINPOINT_TOKEN: TOKEN,
         PINPOINT_HOME: home,
+        // The test runner isn't Claude Code started with the channel flag.
+        PINPOINT_LISTEN: 'always',
       },
       stderr: 'pipe',
     });
@@ -110,5 +112,104 @@ describe('bundled server over stdio', () => {
           },
       )
       .toEqual({ sessions: [] });
+  });
+});
+
+/** Start the bundle in a fresh, non-platformOS folder; returns the client and its port. */
+async function startPlain(env: Record<string, string>, port?: number) {
+  const project = await mkdtemp(path.join(tmpdir(), 'pinpoint-plain-'));
+  const home = await mkdtemp(path.join(tmpdir(), 'pinpoint-plain-home-'));
+  const p = port ?? (await freePort());
+  const events: { content: string }[] = [];
+  const client = new Client({ name: 'claude-code-sim', version: '0' });
+  client.fallbackNotificationHandler = async (n) => {
+    if (n.method === 'notifications/claude/channel') events.push(n.params as { content: string });
+  };
+  const { PINPOINT_LISTEN: _omit, ...parentEnv } = process.env;
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [BUNDLE],
+      cwd: project,
+      env: {
+        ...(parentEnv as Record<string, string>),
+        PINPOINT_PORT: String(p),
+        PINPOINT_TOKEN: TOKEN,
+        PINPOINT_HOME: home,
+        CLAUDE_PROJECT_DIR: project,
+        ...env,
+      },
+      stderr: 'pipe',
+    }),
+  );
+  const cleanup = async () => {
+    await client.close();
+    await rm(project, { recursive: true, force: true });
+    await rm(home, { recursive: true, force: true });
+  };
+  return { client, port: p, events, cleanup };
+}
+
+const health = (port: number) =>
+  fetch(`http://127.0.0.1:${port}/health`, {
+    headers: { 'X-Pinpoint-Token': TOKEN, Origin: EXT_ORIGIN },
+  })
+    .then((r) => r.status)
+    .catch(() => 'closed' as const);
+
+describe('bundled server: which session listens', () => {
+  beforeAll(() => {
+    execFileSync(process.execPath, [path.join(PKG, 'scripts/build.mjs')], { stdio: 'ignore' });
+  }, 30_000);
+
+  it('works in any project, not just platformOS ones', async () => {
+    const s = await startPlain({ PINPOINT_LISTEN: 'always' });
+    try {
+      await expect.poll(() => health(s.port)).toBe(200);
+      const req = makeRequest();
+      const res = await fetch(`http://127.0.0.1:${s.port}/requests`, {
+        method: 'POST',
+        headers: {
+          'X-Pinpoint-Token': TOKEN,
+          Origin: EXT_ORIGIN,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(req),
+      });
+      expect(res.status).toBe(201);
+      await expect.poll(() => s.events.length, { timeout: 2000 }).toBe(1);
+      expect(s.events[0]?.content).toContain('Likely source: find the element in this project');
+    } finally {
+      await s.cleanup();
+    }
+  });
+
+  it('a session started without the channel flag stays connected but leaves the port', async () => {
+    // The test runner is the parent here: no --dangerously-load-development-channels.
+    const s = await startPlain({});
+    try {
+      expect(s.client.getServerCapabilities()?.experimental?.['claude/channel']).toEqual({});
+      expect((await s.client.listTools()).tools.map((t) => t.name)).toContain('reply');
+      await new Promise((r) => setTimeout(r, 500));
+      expect(await health(s.port)).toBe('closed');
+    } finally {
+      await s.cleanup();
+    }
+  });
+
+  it('a second session on a busy port stays connected instead of failing', async () => {
+    const first = await startPlain({ PINPOINT_LISTEN: 'always' });
+    try {
+      await expect.poll(() => health(first.port)).toBe(200);
+      const second = await startPlain({ PINPOINT_LISTEN: 'always' }, first.port);
+      try {
+        expect((await second.client.listTools()).tools.length).toBeGreaterThan(0);
+        expect(await health(first.port)).toBe(200);
+      } finally {
+        await second.cleanup();
+      }
+    } finally {
+      await first.cleanup();
+    }
   });
 });

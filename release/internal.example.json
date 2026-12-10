@@ -1,3 +1,3 @@
 {
-  "devEnvironments": [{ "name": "Shared dev", "url": "https://gtmify-dev.example.com" }]
+  "sites": [{ "name": "Staging", "url": "https://staging.example.com" }]
 }

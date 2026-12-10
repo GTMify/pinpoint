@@ -4,12 +4,14 @@ import { sendToBg } from '../../lib/bg';
 import { ChannelClient, ChannelError } from '../../lib/channel-client';
 import { getHistory, isFinal, type HistoryEntry } from '../../lib/history';
 import { grantedOrigins } from '../../background/registration';
-import { adoptGrantedOrigins, siteToEnable } from '../../lib/site-access';
+import { ALL_SITES, siteToEnable } from '../../lib/site-access';
 import { updateSettings } from '../../lib/settings';
 import { LinearClient, LinearError } from '../../lib/linear';
 import { useSettings, relativeTime } from '../../pages/hooks';
 import { BrandMark } from '../../ui/BrandMark';
 import { useResolvedTheme } from '../../ui/theme';
+import { MadeBy } from '../../ui/MadeBy';
+import { guideUrl } from '../../lib/guide';
 
 type Check =
   | { state: 'checking' }
@@ -143,16 +145,19 @@ export function PopupApp() {
     if (settings) void grantedOrigins(settings).then(setGranted);
   }, [settings]);
   const enablePattern = granted ? siteToEnable(activeUrl, granted) : null;
-  const enableSite = async (pattern: string) => {
+  const enableSites = async (patterns: string[]) => {
     // Must run inside the click handler (user gesture) for the permission prompt. The
     // background also adopts the grant, in case the prompt closes this popup first.
-    const ok = await browser.permissions.request({ origins: [pattern] }).catch(() => false);
+    const ok = await browser.permissions.request({ origins: patterns }).catch(() => false);
     if (!ok) {
       setEnableState('denied');
       return;
     }
-    const next = adoptGrantedOrigins(settings?.enabledOrigins ?? [], [pattern]);
-    if (next) await updateSettings({ enabledOrigins: next });
+    // Added as asked: adoptGrantedOrigins skips our own hosts, but a local dev site on
+    // 127.0.0.1 is a real site when the user enables it here.
+    const enabled = settings?.enabledOrigins ?? [];
+    const fresh = patterns.filter((p) => !enabled.includes(p));
+    if (fresh.length > 0) await updateSettings({ enabledOrigins: [...enabled, ...fresh] });
     setEnableState('enabled');
   };
 
@@ -280,15 +285,24 @@ export function PopupApp() {
                   <span className="pp-muted block">Permission was not granted.</span>
                 )}
               </p>
-              <button
-                type="button"
-                className="pp-button pp-button-primary pp-focusable px-3 py-1.5"
-                onClick={() => {
-                  if (enablePattern) void enableSite(enablePattern);
-                }}
-              >
-                Enable on this site
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  className="pp-button pp-button-primary pp-focusable px-3 py-1.5"
+                  onClick={() => {
+                    if (enablePattern) void enableSites([enablePattern]);
+                  }}
+                >
+                  Enable on this site
+                </button>
+                <button
+                  type="button"
+                  className="pp-link pp-focusable text-sm"
+                  onClick={() => void enableSites([...ALL_SITES])}
+                >
+                  or on all websites
+                </button>
+              </div>
             </div>
           )}
         </section>
@@ -329,6 +343,17 @@ export function PopupApp() {
           </ul>
         )}
       </section>
+
+      <footer className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className="pp-link pp-focusable pp-muted text-xs"
+          onClick={() => void browser.tabs.create({ url: guideUrl() })}
+        >
+          Setup guide
+        </button>
+        <MadeBy />
+      </footer>
     </main>
   );
 }

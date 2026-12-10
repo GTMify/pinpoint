@@ -13,7 +13,13 @@ import {
   toMatchPattern,
   urlMatchesPattern,
 } from '../src/lib/origins';
-import { adoptGrantedOrigins, siteToEnable } from '../src/lib/site-access';
+import {
+  ALL_SITES,
+  adoptGrantedOrigins,
+  canRevoke,
+  coversAllSites,
+  siteToEnable,
+} from '../src/lib/site-access';
 import { endpointForPort, orderSessions, routeFor } from '../src/lib/routing';
 
 const element: CapturedElement = {
@@ -223,49 +229,55 @@ describe('routing', () => {
   });
 });
 
-describe('GTMify site access', () => {
-  const defaults = [...DEFAULT_ENABLED_ORIGINS];
+describe('site access', () => {
+  // Some sites a user has switched on.
+  const defaults = ['https://example.com/*', 'https://*.example.com/*'];
 
-  it('enables production out of the box', () => {
-    for (const url of [
-      'https://gtmify.io/',
-      'https://app.gtmify.io/dashboard',
-      'https://www.gtmify.io/pricing',
-    ]) {
-      expect(
-        defaults.some((p) => urlMatchesPattern(url, p)),
-        url,
-      ).toBe(true);
-    }
-    // Not dev instances on shared hosting (enabled one by one), and not look-alikes.
-    for (const url of [
-      'https://gtmify-dev.hosting.example/',
-      'https://acme.hosting.example/',
-      'https://notgtmify.io/',
-      'https://gtmify.io.evil.com/',
-    ]) {
-      expect(
-        defaults.some((p) => urlMatchesPattern(url, p)),
-        url,
-      ).toBe(false);
-    }
+  it('runs on no site out of the box', () => {
+    expect(DEFAULT_ENABLED_ORIGINS).toEqual([]);
   });
 
-  it('offers one-click enable on other gtmify hosts only', () => {
-    expect(siteToEnable('https://gtmify-dev.hosting.example/x?y=1', defaults)).toBe(
-      'https://gtmify-dev.hosting.example/*',
+  it('offers one-click enable on any web page that is not enabled yet', () => {
+    expect(siteToEnable('https://staging.hosting.example/x?y=1', defaults)).toBe(
+      'https://staging.hosting.example/*',
     );
-    expect(siteToEnable('https://acme.hosting.example/', defaults)).toBeNull();
-    expect(siteToEnable('https://app.gtmify.io/x', defaults)).toBeNull(); // already enabled
-    expect(siteToEnable('https://mail.google.com/', defaults)).toBeNull();
+    expect(siteToEnable('https://Mail.Google.com/', defaults)).toBe('https://mail.google.com/*');
+    expect(siteToEnable('https://example.com.evil.test/', defaults)).toBe(
+      'https://example.com.evil.test/*',
+    );
+    expect(siteToEnable('http://localhost:3000/a', defaults)).toBe('http://localhost/*');
+    expect(siteToEnable('https://app.example.com/x', defaults)).toBeNull(); // already enabled
+    expect(siteToEnable('https://anything.example/', [...ALL_SITES])).toBeNull();
     expect(siteToEnable('chrome://extensions', defaults)).toBeNull();
+    expect(siteToEnable('file:///tmp/a.html', defaults)).toBeNull();
     expect(siteToEnable(undefined, defaults)).toBeNull();
   });
 
+  it('all websites is the manifest optional permissions, stored as sites', () => {
+    expect(coversAllSites([...defaults, ...ALL_SITES])).toBe(true);
+    expect(coversAllSites([...defaults, 'https://*/*'])).toBe(false);
+    expect(adoptGrantedOrigins(defaults, [...ALL_SITES])).toEqual([...defaults, ...ALL_SITES]);
+  });
+
+  it('never revokes a pattern that would take our own hosts or a kept site with it', () => {
+    // Chrome revokes everything inside a removed pattern, required permissions included.
+    expect(canRevoke('https://*/*', defaults)).toBe(false); // api.linear.app, example.com
+    expect(canRevoke('http://*/*', [])).toBe(false); // 127.0.0.1
+    expect(canRevoke('*://*/*', [])).toBe(false);
+    expect(canRevoke('https://*.linear.app/*', [])).toBe(false);
+    expect(canRevoke('https://*.example.com/*', ['https://example.com/*'])).toBe(false);
+    expect(canRevoke('https://api.linear.app/*', [])).toBe(false);
+    expect(canRevoke('<all_urls>', [])).toBe(false);
+    expect(canRevoke('https://staging.example.com/*', defaults)).toBe(true);
+    expect(canRevoke('https://*.example.org/*', defaults)).toBe(true);
+    expect(canRevoke('https://example.com/*', ['https://*.example.com/*'])).toBe(true);
+    expect(canRevoke('http://localhost/*', [])).toBe(true);
+  });
+
   it('adopts newly granted site origins, ignoring our own plumbing hosts', () => {
-    expect(adoptGrantedOrigins(defaults, ['https://gtmify-pr.hosting.example/*'])).toEqual([
+    expect(adoptGrantedOrigins(defaults, ['https://pr-12.hosting.example/*'])).toEqual([
       ...defaults,
-      'https://gtmify-pr.hosting.example/*',
+      'https://pr-12.hosting.example/*',
     ]);
     expect(
       adoptGrantedOrigins(defaults, ['https://api.linear.app/*', 'http://127.0.0.1/*']),

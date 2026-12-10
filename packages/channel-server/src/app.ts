@@ -26,7 +26,11 @@ export type App = {
   sessions: SessionRegistry;
 };
 
-export function createApp(config: Config, token: string): App {
+export function createApp(
+  config: Config,
+  token: string,
+  { platformOs = true }: { platformOs?: boolean } = {},
+): App {
   const store = new RequestStore(config.projectDir);
   const resolver = new PlatformOSResolver(config.projectDir);
   const sessions = new SessionRegistry(config.home);
@@ -36,15 +40,17 @@ export function createApp(config: Config, token: string): App {
     return resolver.resolve(item ? { url, element: item.request.element } : { url });
   };
 
-  const mcp = createMcpServer({ store, resolve: resolveFor });
+  const mcp = createMcpServer({ store, resolve: resolveFor, platformOs });
 
   const deliver = async (item: StoredRequest): Promise<void> => {
     try {
-      const resolved = await withTimeout(
-        resolver.resolve({ url: item.request.element.url, element: item.request.element }),
-        RESOLVE_BUDGET_MS,
-      ).catch(() => null);
-      await pushChannelEvent(mcp, formatChannelEvent(item, resolved));
+      const resolved = platformOs
+        ? await withTimeout(
+            resolver.resolve({ url: item.request.element.url, element: item.request.element }),
+            RESOLVE_BUDGET_MS,
+          ).catch(() => null)
+        : null;
+      await pushChannelEvent(mcp, formatChannelEvent(item, resolved, platformOs));
       // Only move forward: Claude may already have replied by the time this resolves.
       if (item.status.state === 'queued') await store.setStatus(item.request.id, 'delivered');
     } catch (err) {

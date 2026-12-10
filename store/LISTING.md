@@ -4,7 +4,7 @@ Everything needed to fill in the [Chrome Web Store developer dashboard](https://
 
 ## 0. One-time account setup
 
-1. Sign in to the developer dashboard with your **gtmify.io Google Workspace account**. Only a publisher on the domain can restrict a listing to "everyone at gtmify.io".
+1. Sign in to the developer dashboard with the Google account that publishes Pinpoint.
 2. Pay the one-time $5 registration fee and verify the contact email.
 
 ## 1. Upload
@@ -26,7 +26,7 @@ Done for item `hgdjannedignncfhkkamldeaenolnnlf`. Only redo this if the listing 
 ## 2. Store listing tab
 
 - **Name:** Pinpoint
-- **Summary (≤132 chars):** Right-click any element on GTMify and send it to your Claude Code session or to Linear, with a screenshot, selector and source file.
+- **Summary (≤132 chars):** Right-click any element on a web page and send it to your Claude Code session or to Linear, with a screenshot and selector.
 - **Category:** Developer Tools
 - **Language:** English
 - **Icon:** included in the package (128×128)
@@ -35,18 +35,18 @@ Done for item `hgdjannedignncfhkkamldeaenolnnlf`. Only redo this if the listing 
 - **Description:**
 
 ```
-Pinpoint is GTMify's internal tool for turning "this, here, change it" into work.
+Pinpoint turns "this, here, change it" into work.
 
-Right-click any element on gtmify.io or a GTMify dev site and choose:
+Right-click any element on a site you're building and choose:
 
-• Send to Claude: the element, a cropped screenshot, a stable CSS selector and the most likely Liquid source file go straight into your running Claude Code session. Claude's reply shows up right on the page.
+• Send to Claude: the element, a cropped screenshot, a stable CSS selector and your note go straight into your running Claude Code session, which edits your project. Claude's reply shows up right on the page. On platformOS projects, Pinpoint also points Claude at the Liquid files that render the element.
 • Send to Linear: creates an issue in your Linear workspace with the screenshot, selector, page URL and your note, already filled in.
 
 Also: keyboard pick mode (Alt+Shift+P), a history of your last 50 requests with retry, light and dark themes.
 
-Privacy: Pinpoint only runs on sites you enable, only sends what you explicitly choose, and talks only to Linear (with your own API key) and to Claude Code on your own computer (127.0.0.1). No analytics, no tracking.
+Privacy: Pinpoint starts switched off everywhere and only runs on sites you switch it on for. It only sends what you explicitly choose, and talks only to Linear (with your own API key) and to Claude Code on your own computer (127.0.0.1). No analytics, no tracking. Open source: https://github.com/GTMify/pinpoint
 
-Requires the Pinpoint Claude Code plugin. See the team setup guide.
+Send to Claude needs the free Pinpoint plugin for Claude Code. Setup steps: https://github.com/GTMify/pinpoint#install
 ```
 
 ## 3. Privacy practices tab
@@ -57,17 +57,16 @@ Requires the Pinpoint Claude Code plugin. See the team setup guide.
 
 **Permission justifications:**
 
-| Permission                                              | Justification                                                                                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contextMenus`                                          | Adds "Send to Claude" and "Send to Linear" to the right-click menu on enabled sites.                                                               |
-| `activeTab`                                             | Captures a screenshot of the visible tab (`captureVisibleTab`) when the user picks an element from the menu, the shortcut or the toolbar.          |
-| `scripting`                                             | Registers the in-page panel (content script) only on the sites the user has enabled, and injects it on demand.                                     |
-| `storage`                                               | Saves settings, the user's Linear API key (local only, never synced) and request history.                                                          |
-| `unlimitedStorage`                                      | Request history keeps the screenshot of each failed request so it can be retried. Screenshots can exceed the default quota.                        |
-| Host: `gtmify.io`, `*.gtmify.io`                        | The sites Pinpoint works on by default (GTMify production).                                                                                        |
-| Host: `api.linear.app`, `uploads.linear.app`            | Creating Linear issues and uploading their screenshot through Linear's signed upload URL.                                                          |
-| Host: `127.0.0.1`                                       | Talking to the Pinpoint server that Claude Code runs on the user's own computer.                                                                   |
-| Optional host permissions (`https://*/*`, `http://*/*`) | Requested for one exact host at a time, only when the user clicks "Enable on this site" (other GTMify staging instances). Never requested in bulk. |
+| Permission                                              | Justification                                                                                                                                                                                                                                               |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contextMenus`                                          | Adds "Send to Claude" and "Send to Linear" to the right-click menu on enabled sites.                                                                                                                                                                        |
+| `activeTab`                                             | Captures a screenshot of the visible tab (`captureVisibleTab`) when the user picks an element from the menu, the shortcut or the toolbar.                                                                                                                   |
+| `scripting`                                             | Registers the in-page panel (content script) only on the sites the user has enabled, and injects it on demand.                                                                                                                                              |
+| `storage`                                               | Saves settings, the user's Linear API key (local only, never synced) and request history.                                                                                                                                                                   |
+| `unlimitedStorage`                                      | Request history keeps the screenshot of each failed request so it can be retried. Screenshots can exceed the default quota.                                                                                                                                 |
+| Host: `api.linear.app`, `uploads.linear.app`            | Creating Linear issues and uploading their screenshot through Linear's signed upload URL.                                                                                                                                                                   |
+| Host: `127.0.0.1`                                       | Talking to the Pinpoint server that Claude Code runs on the user's own computer.                                                                                                                                                                            |
+| Optional host permissions (`https://*/*`, `http://*/*`) | Only requested when the user asks: for one exact host when they click "Enable on this site", or for every site if they turn on "All websites" in the options. Even then, a page is only read when the user right-clicks an element or presses the shortcut. |
 
 **Remote code:** No. All code is in the package.
 
@@ -78,12 +77,11 @@ Requires the Pinpoint Claude Code plugin. See the team setup guide.
 
 Then tick all three certifications: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used to determine creditworthiness or for lending.
 
-**Privacy policy URL:** this needs a **public** URL, and the `GTMify/pinpoint` repo is private. The easiest option is to paste [`../PRIVACY.md`](../PRIVACY.md) into a Google Doc and use _File → Share → Publish to web_. A page on gtmify.io also works.
+**Privacy policy URL:** `https://github.com/GTMify/pinpoint/blob/main/PRIVACY.md` (the repo is public).
 
 ## 4. Distribution tab
 
-- **Visibility:** Private
-- **Audience:** everyone at gtmify.io (the domain option). Users outside the domain can't see or install it.
+- **Visibility:** Public. Use Unlisted instead to keep it out of search, so that only people with the link can install it.
 - **Regions:** all
 
 Submit for review. Review usually takes a few days; updates to an approved item are often faster. To ship later versions, bump `version` in `packages/extension/package.json`, run `zip:store` and upload the new zip.

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Builds the teammate download in dist-release/:
+# Builds the download in dist-release/:
 #   Pinpoint-<version>[-team].zip
 #     pinpoint-extension/          the production extension (Chrome: Load unpacked)
 #     Pinpoint setup guide.html    the setup guide (release/guide.html)
 # and the Chrome Web Store upload, pinpoint-<version>-chrome-web-store.zip.
 #
-# If release/internal.json exists (git-ignored), the guide lists GTMify's dev environments
-# and the zip is named -team: share it privately. --public leaves them out, for a GitHub
-# release on the public repo.
+# If release/internal.json exists (git-ignored), the guide lists your team's sites and the
+# zip is named -team: share it privately. --public leaves them out, for a GitHub release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -31,6 +30,6 @@ pnpm --filter @pinpoint/extension zip:store
 cp "packages/extension/.output/pinpoint-$version-chrome-web-store.zip" "$out/"
 
 echo
-echo "Teammate download: $out/$name.zip"
-[[ -n "$suffix" ]] && echo "  (lists internal dev environments: share privately, not on a public release)"
-echo "Store upload:      $out/pinpoint-$version-chrome-web-store.zip"
+echo "Download:     $out/$name.zip"
+[[ -n "$suffix" ]] && echo "  (lists your team's sites: share privately, not on a public release)"
+echo "Store upload: $out/pinpoint-$version-chrome-web-store.zip"

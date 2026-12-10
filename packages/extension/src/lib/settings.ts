@@ -26,7 +26,7 @@ declare const __PINPOINT_DEFAULT_ORIGINS__: string[] | undefined;
 
 /** The origins the manifest grants at install (set by wxt.config.ts at build time). */
 function defaultOrigins(): string[] {
-  return typeof __PINPOINT_DEFAULT_ORIGINS__ !== 'undefined' && __PINPOINT_DEFAULT_ORIGINS__.length
+  return typeof __PINPOINT_DEFAULT_ORIGINS__ !== 'undefined'
     ? [...__PINPOINT_DEFAULT_ORIGINS__]
     : [...DEFAULT_ENABLED_ORIGINS];
 }

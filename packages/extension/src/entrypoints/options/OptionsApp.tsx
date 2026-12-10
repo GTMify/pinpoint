@@ -1,12 +1,14 @@
 import { Select } from '../../ui/Select';
 import { DEFAULT_PORT, type LinearPriority, type Target } from '@pinpoint/shared';
 import { BrandMark } from '../../ui/BrandMark';
+import { MadeBy } from '../../ui/MadeBy';
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { sendToBg } from '../../lib/bg';
 import { ChannelClient, ChannelError } from '../../lib/channel-client';
 import { LinearClient, LinearError, type LinearCatalog } from '../../lib/linear';
 import { toMatchPattern } from '../../lib/origins';
+import { ALL_SITES, canRevoke, coversAllSites } from '../../lib/site-access';
 import { updateSettings, type Route, type Settings, type Theme } from '../../lib/settings';
 import { useSettings } from '../../pages/hooks';
 import { PRIORITIES } from '../../ui/Panel';
@@ -238,6 +240,7 @@ function LinearSection({ settings }: { settings: Settings }) {
 function OriginsSection({ settings }: { settings: Settings }) {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [allNote, setAllNote] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [granted, setGranted] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -248,6 +251,12 @@ function OriginsSection({ settings }: { settings: Settings }) {
       setGranted(out);
     })();
   }, [settings.enabledOrigins]);
+
+  const allSites =
+    coversAllSites(settings.enabledOrigins) && ALL_SITES.every((o) => granted[o] !== false);
+  const sites = settings.enabledOrigins.filter(
+    (o) => !(ALL_SITES as readonly string[]).includes(o),
+  );
 
   const add = async () => {
     const pattern = toMatchPattern(input);
@@ -269,18 +278,67 @@ function OriginsSection({ settings }: { settings: Settings }) {
       await updateSettings({ enabledOrigins: [...settings.enabledOrigins, pattern] });
   };
 
-  const remove = async (pattern: string) => {
-    await updateSettings({ enabledOrigins: settings.enabledOrigins.filter((o) => o !== pattern) });
-    await browser.permissions.remove({ origins: [pattern] }).catch(() => false);
+  const remove = async (patterns: readonly string[]) => {
+    const kept = settings.enabledOrigins.filter((o) => !patterns.includes(o));
+    await updateSettings({ enabledOrigins: kept });
+    const revocable = patterns.filter((p) => canRevoke(p, kept));
+    if (revocable.length > 0)
+      await browser.permissions.remove({ origins: revocable }).catch(() => false);
+  };
+
+  const setAllSites = async (on: boolean) => {
+    if (!on) {
+      // Not revoked in Chrome: that would take Linear and the channel with it.
+      await remove(ALL_SITES);
+      setAllNote({
+        tone: 'info',
+        text: 'Pinpoint now runs only on the sites listed below. Chrome keeps the wider permission it granted, but Pinpoint no longer uses it.',
+      });
+      return;
+    }
+    // Must run inside the click handler (user gesture) for the permission prompt.
+    const ok = await browser.permissions.request({ origins: [...ALL_SITES] }).catch(() => false);
+    if (!ok) {
+      setAllNote({ tone: 'error', text: 'Permission was not granted.' });
+      return;
+    }
+    setAllNote(null);
+    const missing = ALL_SITES.filter((o) => !settings.enabledOrigins.includes(o));
+    if (missing.length > 0)
+      await updateSettings({ enabledOrigins: [...settings.enabledOrigins, ...missing] });
+    else setGranted((g) => ({ ...g, ...Object.fromEntries(ALL_SITES.map((o) => [o, true])) }));
   };
 
   return (
     <Section
       title="Enabled sites"
-      description="The context menu, shortcut and in-page UI only run on these origins."
+      description="The context menu, shortcut and in-page UI only run on these sites."
     >
+      <label className="pp-chip flex cursor-pointer items-start gap-2.5 px-2.5 py-2">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={allSites}
+          onChange={(e) => void setAllSites(e.target.checked)}
+          data-testid="pp-all-sites"
+        />
+        <span className="text-sm">
+          <span className="pp-medium block">All websites</span>
+          <span className="pp-muted block">
+            Pinpoint only reads a page when you right-click an element or press the shortcut. Chrome
+            asks once.
+          </span>
+        </span>
+      </label>
+      {allNote && <Notice tone={allNote.tone}>{allNote.text}</Notice>}
+      {sites.length === 0 && !allSites && (
+        <p className="pp-muted m-0 text-sm">
+          No sites yet. Open a site, click the Pinpoint icon in the toolbar and choose{' '}
+          <b>Enable on this site</b>, or add one below.
+        </p>
+      )}
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-        {settings.enabledOrigins.map((o) => (
+        {sites.map((o) => (
           <li key={o} className="pp-chip flex items-center gap-2 px-2.5 py-1.5">
             <code className="pp-mono flex-1">{o}</code>
             {granted[o] === false && (
@@ -299,7 +357,7 @@ function OriginsSection({ settings }: { settings: Settings }) {
             <button
               type="button"
               className="pp-link pp-focusable text-sm"
-              onClick={() => void remove(o)}
+              onClick={() => void remove([o])}
               aria-label={`Remove ${o}`}
             >
               Remove
@@ -507,13 +565,23 @@ export function OptionsApp() {
       className={`pp-root pp-theme-${theme} pp-accent-linear mx-auto flex max-w-[760px] flex-col gap-4 px-5 py-8`}
     >
       <header>
-        <h1
-          className="pp-medium m-0 flex items-center gap-2.5 text-base"
-          style={{ fontSize: 20, lineHeight: '28px' }}
-        >
-          <img src="/icon/48.png" width={28} height={28} alt="" />
-          Pinpoint
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1
+            className="pp-medium m-0 flex flex-1 items-center gap-2.5 text-base"
+            style={{ fontSize: 20, lineHeight: '28px' }}
+          >
+            <img src="/icon/48.png" width={28} height={28} alt="" />
+            Pinpoint
+          </h1>
+          <a
+            href="/guide.html"
+            target="_blank"
+            className="pp-button pp-button-ghost pp-focusable px-2.5 py-1 text-sm no-underline"
+            data-testid="pp-guide-link"
+          >
+            Setup guide
+          </a>
+        </div>
         <p className="pp-muted m-0 text-sm">
           Right-click any element → send it to Linear or to your running Claude Code session.
         </p>
@@ -528,6 +596,9 @@ export function OptionsApp() {
       ) : (
         <p className="pp-muted">Loading…</p>
       )}
+      <footer className="pt-2">
+        <MadeBy />
+      </footer>
     </main>
   );
 }

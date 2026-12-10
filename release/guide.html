@@ -240,7 +240,7 @@
         <div>
           <h1>Pinpoint setup guide</h1>
           <p class="lede">
-            Right-click anything on a GTMify site and send it to Claude Code or Linear. Setup takes
+            Right-click anything on a web page and send it to Claude Code or Linear. Setup takes
             about 5 minutes, once per computer.
           </p>
         </div>
@@ -259,7 +259,7 @@
             <b>Node.js</b>, version 20 or later. To check:
             <div class="cmd"><pre>node -v</pre></div>
           </li>
-          <li><b>Your GTMify folder</b>: the checkout of the GTMify repo you already work in.</li>
+          <li><b>Your project folder</b>: the code for the site you work on, which Claude edits.</li>
         </ul>
       </section>
 
@@ -267,18 +267,18 @@
         <h2><span class="num">1</span>Add the extension to Chrome</h2>
         <ol>
           <li>
-            Move the <code>pinpoint-extension</code> folder from this download somewhere it can
-            stay, such as your Documents folder. Chrome loads it from there every time, so don't
-            leave it in Downloads.
+            Open Pinpoint on the Chrome Web Store and click <b>Add to Chrome</b>:
+            <div class="cmd">
+              <pre>https://chromewebstore.google.com/detail/hgdjannedignncfhkkamldeaenolnnlf</pre>
+            </div>
           </li>
-          <li>
-            In Chrome, go to <code>chrome://extensions</code>:
-            <div class="cmd"><pre>chrome://extensions</pre></div>
-          </li>
-          <li>Turn on <b>Developer mode</b> (top right).</li>
-          <li>Click <b>Load unpacked</b> and choose the <code>pinpoint-extension</code> folder.</li>
           <li>Click the puzzle-piece icon in Chrome's toolbar and pin <b>Pinpoint</b>.</li>
         </ol>
+        <p class="muted">
+          Can't use the store? Move the <code>pinpoint-extension</code> folder from this download
+          somewhere it can stay, open <code>chrome://extensions</code>, turn on
+          <b>Developer mode</b>, click <b>Load unpacked</b> and choose that folder.
+        </p>
       </section>
 
       <section class="card">
@@ -296,12 +296,12 @@
       <section class="card">
         <h2><span class="num">3</span>Start Claude Code with Pinpoint</h2>
         <p>
-          Pinpoint only works in a Claude Code session started in your GTMify folder, with Pinpoint
-          switched on. Pick whichever option suits you.
+          Pinpoint only works in a Claude Code session started in your project folder, with
+          Pinpoint switched on. Pick whichever option suits you.
         </p>
         <p>
-          <b>First, go to your GTMify folder in Terminal.</b> Type <code>cd</code> and a space, drag
-          your GTMify folder onto the Terminal window, then press <kbd>Return</kbd>.
+          <b>First, go to your project folder in Terminal.</b> Type <code>cd</code> and a space,
+          drag your project folder onto the Terminal window, then press <kbd>Return</kbd>.
         </p>
 
         <div class="options">
@@ -342,7 +342,7 @@
           <li>Click the Pinpoint icon in Chrome, then <b>Options</b>.</li>
           <li>
             Under <b>Claude Code channels</b>, paste the token into <b>Shared secret</b>. Click
-            <b>Save routes</b>, then <b>Test connection</b>. It turns green and shows your GTMify
+            <b>Save routes</b>, then <b>Test connection</b>. It turns green and shows your project
             folder's name.
           </li>
         </ol>
@@ -360,7 +360,8 @@
         <h2>Using Pinpoint</h2>
         <ol>
           <li>
-            On a GTMify site, right-click an element and choose <b>Send to Claude</b> (or
+            On a site you've switched Pinpoint on for, right-click an element and choose
+            <b>Send to Claude</b> (or
             <b>Send to Linear</b>).
           </li>
           <li>
@@ -370,7 +371,7 @@
           <li>Press <kbd>⌘</kbd> <kbd>Return</kbd> to send.</li>
         </ol>
         <p>
-          Claude edits your local GTMify folder, and its reply appears on the page and in the
+          Claude edits your project folder, and its reply appears on the page and in the
           Pinpoint toolbar popup. <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> picks an element with
           the keyboard.
         </p>
@@ -384,15 +385,11 @@
             <div class="cmd"><pre>/plugin marketplace update gtmify</pre></div>
           </li>
           <li>
-            <b>Chrome extension:</b> replace the contents of your <code>pinpoint-extension</code>
-            folder with the new download. Then click the reload arrow on Pinpoint in
-            <code>chrome://extensions</code>. Your settings are kept.
+            <b>Chrome extension:</b> updates itself from the Chrome Web Store. If you loaded the
+            folder instead, replace its contents with the new download and click the reload arrow
+            on Pinpoint in <code>chrome://extensions</code>. Your settings are kept.
           </li>
         </ul>
-        <p class="muted">
-          When Pinpoint is published on the Chrome Web Store, remove this copy in
-          <code>chrome://extensions</code> and install it from the store instead.
-        </p>
       </section>
 
       <section class="card">
@@ -407,7 +404,7 @@
           <tbody>
             <tr>
               <td>"No Pinpoint channel server on port 4877"</td>
-              <td>Start Claude Code from your GTMify folder, with Option A or B in step 3.</td>
+              <td>Start Claude Code from your project folder, with Option A or B in step 3.</td>
             </tr>
             <tr>
               <td>"rejected the shared secret"</td>
@@ -427,14 +424,18 @@
               <td>Pinpoint isn't in the right-click menu</td>
               <td>
                 The site isn't enabled yet: click the Pinpoint icon there and choose
-                <b>Enable on this site</b>.
+                <b>Enable on this site</b>. To use it on every site, click
+                <b>or on all websites</b> next to it instead.
               </td>
             </tr>
           </tbody>
         </table>
       </section>
 
-      <footer>Pinpoint {{VERSION}}</footer>
+      <footer>
+        Pinpoint {{VERSION}} · Built with <span style="color: #e34657">♥</span> by
+        <a href="https://gtmify.io">GTMify</a>
+      </footer>
     </main>
 
     <script>

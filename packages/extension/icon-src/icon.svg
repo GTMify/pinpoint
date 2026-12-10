@@ -13,7 +13,7 @@
     <path d="M92 30h14v14"/>
     <path d="M22 78v14h14"/>
   </g>
-  <!-- the element: GTMify coral block -->
+  <!-- the element: coral block -->
   <rect x="33" y="41" width="62" height="40" rx="7" fill="#E34657"/>
   <!-- pointer, tip on the element's corner -->
   <path d="M80 66 L80 113 L92 102 L100 119 L110 114 L102 98 L118 97 Z" fill="#fff" stroke="#0D1331" stroke-width="5" stroke-linejoin="round"/>

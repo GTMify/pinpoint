@@ -15,6 +15,7 @@ import {
 } from '../background/registration';
 import { captureElementScreenshot } from '../background/screenshot';
 import { popupContext, refreshStatus, retry, submit } from '../background/submit';
+import { guideUrl } from '../lib/guide';
 
 async function isEnabledUrl(url: string | undefined): Promise<boolean> {
   if (!url) return false;
@@ -80,6 +81,8 @@ async function handle(msg: BgMessage, sender: Browser.runtime.MessageSender): Pr
   }
 }
 
+declare const __PINPOINT_GUIDE_ON_INSTALL__: boolean;
+
 export default defineBackground({
   type: 'module',
   main() {
@@ -89,7 +92,11 @@ export default defineBackground({
       );
     };
 
-    browser.runtime.onInstalled.addListener(() => void resync());
+    browser.runtime.onInstalled.addListener((details) => {
+      void resync();
+      if (details.reason === 'install' && __PINPOINT_GUIDE_ON_INSTALL__)
+        void browser.tabs.create({ url: guideUrl() });
+    });
     browser.runtime.onStartup.addListener(() => void resync());
     browser.permissions.onAdded.addListener((added) => {
       void (async () => {

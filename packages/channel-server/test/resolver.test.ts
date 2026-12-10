@@ -312,7 +312,7 @@ describe('PlatformOSResolver (fs + watcher)', () => {
   });
 });
 
-// Shaped like a real marketplace_builder project (GTMify): config.yml with
+// Shaped like a real marketplace_builder project: config.yml with
 // slug_exact_match: false, layout: '' pages, default_layout flags and include_form.
 describe('marketplace_builder projects and config.yml', () => {
   const mb = (rel: string): string => `marketplace_builder/${rel}`;
@@ -378,7 +378,7 @@ describe('marketplace_builder projects and config.yml', () => {
 
   it('follows include_form into form_configurations', () => {
     const res = resolvePlatformOSPage(project, pages, {
-      url: 'https://gtmify.io/sign-in',
+      url: 'https://app.example.com/sign-in',
       element: { tag: 'button', classes: ['login-submit'], text: 'Sign in' },
     });
     expect(res.candidates[0]).toMatchObject({

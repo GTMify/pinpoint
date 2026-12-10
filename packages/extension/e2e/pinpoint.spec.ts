@@ -415,4 +415,72 @@ test.describe('UI quality', () => {
       )
       .toEqual(['http://localhost/*']);
   });
+
+  test('setup guide page: opens from options, copies commands, connects with a pasted token', async ({
+    page,
+    sw,
+    claude,
+    extensionId,
+  }) => {
+    await configure(sw, {
+      routes: [{ id: 'default', originPattern: '*', port: claude.port, token: '' }],
+    });
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    const [guide] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.getByTestId('pp-guide-link').click(),
+    ]);
+    const errors: string[] = [];
+    guide.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await guide.waitForLoadState();
+    expect(guide.url()).toBe(`chrome-extension://${extensionId}/guide.html`);
+    await expect(guide.getByRole('heading', { name: 'Pinpoint setup' })).toBeVisible();
+    await expect(guide.getByRole('button', { name: /^Copy: \/plugin install/ })).toBeVisible();
+    await expect(guide.getByText('No token yet')).toBeVisible();
+    await expect(guide.getByText('No sites yet')).toBeHidden(); // e2e build presets localhost
+
+    await guide.getByTestId('pp-guide-token').fill(TOKEN);
+    await guide.getByRole('button', { name: 'Save' }).click();
+    await expect(guide.getByText(/^Connected to /)).toBeVisible();
+    expect(errors).toEqual([]);
+    await guide.close();
+  });
+
+  test('options: All websites runs Pinpoint everywhere and switches back off', async ({
+    page,
+    sw,
+    extensionId,
+  }) => {
+    const matches = () =>
+      sw.evaluate(async () =>
+        [...((await chrome.scripting.getRegisteredContentScripts())[0]?.matches ?? [])].sort(),
+      );
+    const before = await matches();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    await expect(
+      page.getByTestId('pp-made-by').getByRole('link', { name: 'GTMify' }),
+    ).toHaveAttribute('href', 'https://gtmify.io');
+    const toggle = page.getByTestId('pp-all-sites');
+    await expect(toggle).not.toBeChecked();
+    // Controlled: it flips once Chrome grants and settings save, so click and wait.
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect.poll(matches).toEqual([...before, 'http://*/*', 'https://*/*'].sort());
+    await expect(page.getByRole('button', { name: 'Remove https://*/*' })).toHaveCount(0);
+
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect.poll(matches).toEqual(before);
+    await expect(page.getByText('Pinpoint now runs only on the sites listed below.')).toBeVisible();
+    // Our own hosts are never revoked along with it.
+    expect(
+      await sw.evaluate(() =>
+        chrome.permissions.contains({
+          origins: ['https://api.linear.app/*', 'http://127.0.0.1/*'],
+        }),
+      ),
+    ).toBe(true);
+  });
 });

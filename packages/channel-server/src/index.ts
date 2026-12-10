@@ -1,12 +1,51 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createApp } from './app.js';
+import { createApp, type App } from './app.js';
 import { ConfigError, loadConfig } from './config.js';
 import { listen } from './http.js';
-import { isPlatformOsProject } from './project.js';
+import { isPlatformOsProject, startedWithPinpointChannel } from './project.js';
 import { loadOrCreateToken, setupInstructions } from './token.js';
 
 // stdout belongs to the MCP stdio transport: everything human-readable goes to stderr.
 const log = (msg: string): void => console.error(`[pinpoint] ${msg}`);
+
+const LAUNCH_COMMAND = 'claude --dangerously-load-development-channels plugin:pinpoint@gtmify';
+
+/** Stay connected to Claude Code (so the session shows no error) without taking the port. */
+async function connectWithoutListening(app: App): Promise<void> {
+  const transport = new StdioServerTransport();
+  let quitting = false;
+  const quit = (): void => {
+    if (quitting) return;
+    quitting = true;
+    void app.mcp.close().finally(() => process.exit(0));
+    setTimeout(() => process.exit(0), 500).unref();
+  };
+  transport.onclose = quit;
+  process.stdin.on('end', quit);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, quit);
+  await app.mcp.connect(transport);
+}
+
+/**
+ * Should this session take the extension's port? Installed as a plugin, the server
+ * starts in every Claude Code session, but only sessions started with the Pinpoint
+ * channel on receive its events. PINPOINT_LISTEN=always|never overrides.
+ */
+function shouldListen(): { listen: boolean; why: string } {
+  const mode = process.env.PINPOINT_LISTEN?.trim().toLowerCase();
+  if (mode === 'always') return { listen: true, why: 'PINPOINT_LISTEN=always' };
+  if (mode === 'never') return { listen: false, why: 'PINPOINT_LISTEN=never' };
+  const started = startedWithPinpointChannel();
+  if (started === null) return { listen: true, why: 'could not read the process table' };
+  return started
+    ? { listen: true, why: 'started with the Pinpoint channel' }
+    : {
+        listen: false,
+        why:
+          'this Claude Code session was not started with the Pinpoint channel, so it would ' +
+          `never receive requests. Start it with: ${LAUNCH_COMMAND}`,
+      };
+}
 
 async function serve(): Promise<void> {
   const config = loadConfig();
@@ -16,40 +55,34 @@ async function serve(): Promise<void> {
     console.error(setupInstructions(token.token, config.port));
   }
 
-  const app = createApp(config, token.token);
+  const platformOs = isPlatformOsProject(config.projectDir);
+  const app = createApp(config, token.token, { platformOs });
 
-  if (process.env.PINPOINT_LISTEN !== 'always' && !isPlatformOsProject(config.projectDir)) {
-    // Installed as a plugin, this server starts in every Claude Code session. Stay
-    // connected (so the session shows no error) but leave the port to a session that's
-    // actually in a platformOS checkout.
-    log(
-      `${config.projectDir} isn't a platformOS project (no app/views or marketplace_builder/views), ` +
-        'so this session is not listening for the extension. Start Claude Code in your GTMify ' +
-        'checkout instead, or set PINPOINT_LISTEN=always.',
-    );
-    const transport = new StdioServerTransport();
-    let quitting = false;
-    const quit = (): void => {
-      if (quitting) return;
-      quitting = true;
-      void app.mcp.close().finally(() => process.exit(0));
-      setTimeout(() => process.exit(0), 500).unref();
-    };
-    transport.onclose = quit;
-    process.stdin.on('end', quit);
-    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, quit);
-    await app.mcp.connect(transport);
+  const decision = shouldListen();
+  if (!decision.listen) {
+    log(`Not listening for the extension: ${decision.why}`);
+    await connectWithoutListening(app);
     return;
   }
 
-  // Bind HTTP first so a busy port fails fast with a clear message.
-  await listen(app.http, config.port);
-  app.resolver.watch();
-  void app.resolver.stats().then(
-    (s) =>
-      log(`indexed ${s.pages} platformOS pages / ${s.files} Liquid files in ${config.projectDir}`),
-    (err: unknown) => log(`could not index views: ${String(err)}`),
-  );
+  try {
+    await listen(app.http, config.port);
+  } catch (err) {
+    // Another session already has the port: stay connected so this one shows no error.
+    log(`Not listening for the extension: ${err instanceof Error ? err.message : String(err)}`);
+    await connectWithoutListening(app);
+    return;
+  }
+  if (platformOs) {
+    app.resolver.watch();
+    void app.resolver.stats().then(
+      (s) =>
+        log(
+          `indexed ${s.pages} platformOS pages / ${s.files} Liquid files in ${config.projectDir}`,
+        ),
+      (err: unknown) => log(`could not index views: ${String(err)}`),
+    );
+  }
 
   app.sessions.register({
     projectPath: config.projectDir,
@@ -77,7 +110,10 @@ async function serve(): Promise<void> {
   const transport = new StdioServerTransport();
   transport.onclose = () => shutdown(0);
   await app.mcp.connect(transport);
-  log(`listening on http://127.0.0.1:${config.port} for ${config.projectName}`);
+  log(
+    `listening on http://127.0.0.1:${config.port} for ${config.projectName} (${decision.why}` +
+      `${platformOs ? ', platformOS project' : ''})`,
+  );
 }
 
 function printToken(withSteps: boolean): void {
@@ -87,8 +123,8 @@ function printToken(withSteps: boolean): void {
     console.error(setupInstructions(token.token, config.port));
     console.error(
       [
-        'Teammates: install the Claude Code plugin instead (TEAM-SETUP.md), no config needed.',
-        'For a manual setup, add this to the .mcp.json of your platformOS project:',
+        'Easiest: install the Claude Code plugin instead (see the README), no config needed.',
+        'For a manual setup, add this to the .mcp.json of your project:',
         JSON.stringify(
           {
             mcpServers: {
@@ -101,7 +137,7 @@ function printToken(withSteps: boolean): void {
         '',
         'and start Claude Code with:',
         '  claude --dangerously-load-development-channels server:pinpoint',
-        '(with the plugin installed: --dangerously-load-development-channels plugin:pinpoint@gtmify)',
+        `(with the plugin installed: ${LAUNCH_COMMAND})`,
         '',
       ].join('\n'),
     );
